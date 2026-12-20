@@ -173,6 +173,8 @@ class ChoiceService : AccessibilityService() {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
                 p != "com.android.systemui" && p != "android"
             ) {
+                ocrFront = false
+                ocrFrontAt = System.currentTimeMillis()
                 if (!showNavChip(System.currentTimeMillis())) {
                     navShown = ""
                     overlay?.clear()
@@ -265,6 +267,7 @@ class ChoiceService : AccessibilityService() {
         if (root == null) {
             val a = rootInActiveWindow
             if (a == null) {
+                if (ocrWanted()) return
                 Diag.lastNote = "no window content (windows: $total, with content: $seen, active root null)"
                 // still keep the map chip right, even when the screen text cannot be read
                 showNavChip(System.currentTimeMillis())
@@ -272,6 +275,7 @@ class ChoiceService : AccessibilityService() {
             }
             Diag.lastRootPkg = a.packageName?.toString() ?: ""
             if (a.packageName?.toString() != pkg) {
+                if (ocrWanted()) return
                 Diag.lastNote = "Choice window not found (windows: $total, with content: $seen, active: ${Diag.lastRootPkg})"
                 if (!showNavChip(System.currentTimeMillis())) {
                     navShown = ""
@@ -288,6 +292,11 @@ class ChoiceService : AccessibilityService() {
         heat?.hide()
         val dm = resources.displayMetrics
         val nodes = ScreenReader.collect(root, dm.widthPixels, dm.heightPixels)
+        processScreen(root, nodes)
+    }
+
+    private fun processScreen(root: android.view.accessibility.AccessibilityNodeInfo?, nodes: List<TextNode>) {
+        val dm = resources.displayMetrics
         val screen = ScreenReader.classify(nodes)
         try { updateProgressCover(nodes, dm.widthPixels, dm.heightPixels) } catch (e: Exception) { }
         val now = System.currentTimeMillis()
@@ -305,7 +314,7 @@ class ChoiceService : AccessibilityService() {
             loggedScreen = screen.name
         }
 
-        if (cfg.inspectorOn) {
+        if (cfg.inspectorOn && root != null) {
             val sig = screen.name + nodes.size
             if (sig != lastSig || now - lastDump > 8000) {
                 lastSig = sig
@@ -633,6 +642,69 @@ class ChoiceService : AccessibilityService() {
      * Choice sends very few accessibility signals, so waiting for a signal is not enough.
      * Read the screen once a second while the phone is on; it is cheap when Choice is not in front.
      */
+
+    // ---- reading Choice from screenshots, for when it hides its text ----
+
+    @Volatile private var ocrFront = false
+    @Volatile private var ocrFrontAt = 0L
+    private var ocrFrontBusy = false
+    private var ocrLogged = false
+    private var ocrDumpAt = 0L
+
+    /** True when screenshot reading is on and Choice is in front; starts the next reading. */
+    private fun ocrWanted(): Boolean {
+        if (!cfg.ocrOn || android.os.Build.VERSION.SDK_INT < 30) return false
+        if (RootCheck.granted == null) RootCheck.checkAndToast(this, 600_000L)
+        val now = System.currentTimeMillis()
+        if (now - ocrFrontAt > (if (ocrFront) 2000L else 3000L) && !ocrFrontBusy) {
+            ocrFrontBusy = true
+            Thread {
+                try {
+                    val p = ProcessBuilder("su", "-c", "dumpsys window | grep mCurrentFocus").redirectErrorStream(true).start()
+                    val txt = p.inputStream.bufferedReader().readText()
+                    p.waitFor()
+                    val front = pkg != null && txt.contains(pkg!!)
+                    if (txt.isNotBlank()) RootCheck.granted = true
+                    ocrFront = front
+                } catch (e: Exception) {
+                    ocrFront = false
+                }
+                ocrFrontAt = System.currentTimeMillis()
+                ocrFrontBusy = false
+            }.start()
+        }
+        if (!ocrFront) return false
+        if (!ocrLogged) { ocrLogged = true; Diag.log("Choice hides its text: reading it from screenshots") }
+        Diag.lastRootPkg = pkg ?: ""
+        Diag.lastNote = "reading Choice from screenshots (" + ScreenOcr.lastMs + " ms each)"
+        val dm = resources.displayMetrics
+        ScreenOcr.read(this, (dm.heightPixels * 0.078f).toInt()) { nodes ->
+            handler.post {
+                if (nodes != null && ocrFront) {
+                    navWin?.hide()
+                    heat?.hide()
+                    try { processScreen(null, nodes) } catch (e: Exception) { Diag.log("Screen error: " + e.javaClass.simpleName) }
+                    ocrDebugDump(nodes)
+                }
+            }
+        }
+        return true
+    }
+
+    /** Only while a tuning file exists: keeps the last screen text so reading can be checked. */
+    private fun ocrDebugDump(nodes: List<TextNode>) {
+        val f = java.io.File(filesDir, "ocr_debug_on")
+        if (!f.exists()) return
+        val now = System.currentTimeMillis()
+        if (now - ocrDumpAt < 4000L) return
+        ocrDumpAt = now
+        try {
+            val sb = StringBuilder("screen=" + Diag.lastScreen + " ms=" + ScreenOcr.lastMs + "\n")
+            for (n in nodes) sb.append('[').append(n.l).append(',').append(n.t).append(',').append(n.r).append(',').append(n.b).append("] ").append(n.text).append('\n')
+            java.io.File(filesDir, "ocr_debug.txt").appendText(sb.toString() + "----\n")
+        } catch (e: Exception) { }
+    }
+
     private var statusAt = 0L
 
     /** Plain-text status next to the app data, so a problem can be diagnosed without screenshots. */
@@ -659,7 +731,6 @@ class ChoiceService : AccessibilityService() {
     private val poll = object : Runnable {
         override fun run() {
             writeStatus()
-            try { OcrProbe.check(this@ChoiceService) } catch (e: Throwable) { }
             try {
                 if ((getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) runPass()
             } catch (e: Exception) {

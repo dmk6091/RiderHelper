@@ -178,6 +178,11 @@ class AppSettings(ctx: Context) {
         get() = p.getBoolean("wait_badge_on", true)
         set(v) = p.edit().putBoolean("wait_badge_on", v).apply()
 
+    /** read Choice from screenshots when it hides its text from accessibility (needs root) */
+    var ocrOn: Boolean
+        get() = p.getBoolean("ocr_on", true)
+        set(v) = p.edit().putBoolean("ocr_on", v).apply()
+
     /** cover Choice's "Today's progress" card on its Home screen until Show is tapped */
     var coverProgressOn: Boolean
         get() = p.getBoolean("cover_progress_on", true)

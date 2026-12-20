@@ -65,7 +65,7 @@ object ScreenReader {
             "reached customer location" in all -> Screen.TO_CUSTOMER
             "pickup complete" in all -> Screen.AT_PICKUP
             "reached pickup location" in all -> Screen.TO_PICKUP
-            "searching for orders" in all -> Screen.IDLE
+            "searching for orders" in all || "searching orders for you" in all -> Screen.IDLE
             nodes.any { isBtn(it.text, "accept") } && nodes.any { isBtn(it.text, "reject") } -> Screen.OFFERS
             else -> Screen.UNKNOWN
         }

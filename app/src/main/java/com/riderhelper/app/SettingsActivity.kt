@@ -343,6 +343,7 @@ class SettingsActivity : AppCompatActivity() {
         })
 
         val coverProg = checkBox(choice, "Hide Choice's \"Today's progress\" card on Home (tap Show to see it for 10 seconds)", cfg.coverProgressOn)
+        val ocrBox = checkBox(choice, "Read Choice from screenshots when it hides its screen from the helper (needs root; uses more battery)", cfg.ocrOn)
         val smart = section("Smart stats")
         val waitBadge = checkBox(smart, "Show the restaurant's usual wait on offer badges (after 2 or more visits)", cfg.waitBadgeOn)
         val etaBadge = checkBox(smart, "Show the usual trip time on offer badges, e.g. \"about 28 min\" (after 8 finished orders)", cfg.etaBadgeOn)
@@ -509,6 +510,7 @@ class SettingsActivity : AppCompatActivity() {
             cfg.waitBadgeOn = waitBadge.isChecked
             cfg.etaBadgeOn = etaBadge.isChecked
             cfg.coverProgressOn = coverProg.isChecked
+            cfg.ocrOn = ocrBox.isChecked
             cfg.speakOffersOn = speakOn.isChecked
             cfg.speakGreenOnly = speakGreen.isChecked
             cfg.speakBtOnly = speakBt.isChecked
