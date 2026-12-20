@@ -108,6 +108,7 @@ class ChoiceService : AccessibilityService() {
     private var restCacheMs = 0L
 
     private val pass = Runnable { runPass() }
+    private var volGuard: VolumeGuard? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -120,6 +121,7 @@ class ChoiceService : AccessibilityService() {
         Diag.ctx = applicationContext
         try { PhotoStore.prune(this) } catch (e: Exception) {}
         Diag.log("Service connected")
+        try { volGuard?.stop(); volGuard = VolumeGuard(applicationContext, cfg).also { it.start() } } catch (e: Exception) { Diag.log("Volume guard failed: " + e.message) }
         Toast.makeText(applicationContext, "Rider Helper service is on", Toast.LENGTH_SHORT).show()
         if (Build.VERSION.SDK_INT >= 26) {
             (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
@@ -220,6 +222,8 @@ class ChoiceService : AccessibilityService() {
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         instance = null
         handler.removeCallbacksAndMessages(null)
+        try { volGuard?.stop() } catch (e: Exception) { }
+        volGuard = null
         overlay?.setMode(false, false, 0)
         navWin?.hide()
         heat?.hide()
@@ -949,7 +953,9 @@ class ChoiceService : AccessibilityService() {
         for (o in offers) seen[keyOf(o)] = SeenOffer(o, now)
         listOrder.removeAll { !seen.containsKey(it) }
         updateOrder(visible)
-        val bestKey = seen.entries.maxByOrNull { it.value.offer.perKm }?.key
+        val bestKey = seen.entries.filter { now - it.value.lastSeen <= 30_000L }
+            .sortedByDescending { it.value.lastSeen }.take(maxOf(offers.size, ScreenReader.header(nodes)?.first ?: offers.size))
+            .maxByOrNull { it.value.offer.perKm }?.key
         for (o in offers) {
             val net = if (o.totalKm > 0) (o.payout - o.totalKm * cost) / o.totalKm else 0.0
             val home = isHome(o, homeKw)
@@ -1005,10 +1011,16 @@ class ChoiceService : AccessibilityService() {
         while (iter.hasNext()) if (now - iter.next().value.lastSeen > 90_000L) iter.remove()
 
         val hdr = ScreenReader.header(nodes)
-        val best = seen.values.maxByOrNull { it.offer.perKm }
+        // Only offers that are probably still in the list: seen in the last 30 s, and no more than the
+        // list's own count (the most recently seen ones). Older ones were taken or expired.
+        val curr = if (hdr != null)
+            seen.entries.filter { now - it.value.lastSeen <= 30_000L }
+                .sortedByDescending { it.value.lastSeen }.take(hdr.first)
+        else emptyList()
+        val best = curr.maxByOrNull { it.value.offer.perKm }?.value
         if (hdr != null && best != null) {
             val total = hdr.first
-            val count = minOf(seen.size, total)
+            val count = minOf(curr.size, total)
             val lines = ArrayList<String>()
             lines.add(String.format(Locale.US, "Best ₹%.1f/km", best.offer.perKm))
             lines.add("$count of $total seen")
@@ -1016,7 +1028,7 @@ class ChoiceService : AccessibilityService() {
             if (ptr == "on screen") lines.add("★ best is on screen")
             else if (ptr.isNotEmpty()) lines.add(ptr + " best: " + shortName(best.offer.restaurant, 16))
             if (homeKw.isNotEmpty()) {
-                val home = seen.entries.filter { isHome(it.value.offer, homeKw) }.maxByOrNull { it.value.offer.perKm }
+                val home = curr.filter { isHome(it.value.offer, homeKw) }.maxByOrNull { it.value.offer.perKm }
                 if (home != null) {
                     val hp = pointer(home.key, visible)
                     lines.add(

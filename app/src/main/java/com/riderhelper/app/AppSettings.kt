@@ -183,6 +183,15 @@ class AppSettings(ctx: Context) {
         get() = p.getBoolean("ocr_on", true)
         set(v) = p.edit().putBoolean("ocr_on", v).apply()
 
+    /** keep alarm/ring/notification volume at or below a cap while Bluetooth audio is connected */
+    var volGuardOn: Boolean
+        get() = p.getBoolean("vol_guard_on", true)
+        set(v) = p.edit().putBoolean("vol_guard_on", v).apply()
+
+    var volCapPct: Int
+        get() = p.getInt("vol_cap_pct", 20)
+        set(v) = p.edit().putInt("vol_cap_pct", v).apply()
+
     /** cover Choice's "Today's progress" card on its Home screen until Show is tapped */
     var coverProgressOn: Boolean
         get() = p.getBoolean("cover_progress_on", true)
