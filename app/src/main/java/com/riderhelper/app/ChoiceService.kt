@@ -678,7 +678,16 @@ class ChoiceService : AccessibilityService() {
         Diag.lastRootPkg = pkg ?: ""
         Diag.lastNote = "reading Choice from screenshots (" + ScreenOcr.lastMs + " ms each)"
         val dm = resources.displayMetrics
-        ScreenOcr.read(this, (dm.heightPixels * 0.078f).toInt()) { nodes ->
+        val mine = ArrayList<android.graphics.Rect>()
+        overlay?.rects?.let { mine.addAll(it) }
+        progCover?.rect()?.let { mine.add(it) }
+        ScreenOcr.read(this, (dm.heightPixels * 0.078f).toInt()) { raw ->
+            // drop text that is the helper's own badges and cover
+            val nodes = raw?.filter { n ->
+                val cx = (n.l + n.r) / 2
+                val cy = (n.t + n.b) / 2
+                mine.none { r -> cx >= r.left - 6 && cx <= r.right + 6 && cy >= r.top - 6 && cy <= r.bottom + 6 }
+            }
             handler.post {
                 if (nodes != null && ocrFront) {
                     navWin?.hide()

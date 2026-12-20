@@ -94,6 +94,12 @@ class ProgressCover(private val ctx: Context) {
         }
     }
 
+    /** where the cover is right now, or null when it is not shown */
+    fun rect(): Rect? {
+        val p = lp ?: return null
+        return if (shown) Rect(p.x, p.y, p.x + p.width, p.y + p.height) else null
+    }
+
     private fun reveal() {
         revealUntil = System.currentTimeMillis() + 10_000L
         hideWindow()

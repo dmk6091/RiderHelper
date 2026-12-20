@@ -45,6 +45,9 @@ class OverlayLayer(private val ctx: Context) {
     private var dimOn = false
     private var awakeOn = false
 
+    /** where the badges are right now, so a screenshot reader can ignore them */
+    @Volatile var rects: List<android.graphics.Rect> = emptyList()
+
     /** called when the dimmed screen is touched */
     var onTouch: (() -> Unit)? = null
 
@@ -144,9 +147,11 @@ class OverlayLayer(private val ctx: Context) {
             placed.add(rect())
             root.addView(v)
         }
+        rects = ArrayList(placed)
     }
 
     fun clear() {
+        rects = emptyList()
         if (attached) root.removeAllViews()
     }
 
