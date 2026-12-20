@@ -22,6 +22,36 @@ object ScreenOcr {
     @Volatile var lastMs = 0L
     @Volatile var lastShotMs = 0L
 
+    private val history = ArrayList<List<TextNode>>()
+
+    /**
+     * Text recognition misreads a letter or digit now and then, differently each time. Each line takes the
+     * wording most of the last three readings agree on, and a line that shows up in only one reading is
+     * left out. A screen that changes completely resets this, so a new offer is not held back.
+     */
+    @Synchronized
+    fun smooth(now: List<TextNode>): List<TextNode> {
+        fun near(a: TextNode, b: TextNode) = Math.abs(a.t - b.t) < 18 && Math.abs(a.l - b.l) < 60
+        if (history.isNotEmpty()) {
+            val prev = history.last()
+            val matched = now.count { n -> prev.any { near(it, n) } }
+            if (now.isEmpty() || matched * 2 < now.size) history.clear()
+        }
+        history.add(now)
+        while (history.size > 3) history.removeAt(0)
+        if (history.size < 2) return now
+        val out = ArrayList<TextNode>()
+        for (n in now) {
+            val seen = history.mapNotNull { f -> f.firstOrNull { near(it, n) } }
+            if (seen.size < 2) continue
+            val best = seen.groupBy { it.text.trim().lowercase() }.maxByOrNull { it.value.size }!!
+            // on a tie keep the newest reading
+            val pick = if (best.value.size == 1) n else best.value.last()
+            out.add(TextNode(pick.text, n.l, n.t, n.r, n.b))
+        }
+        return out
+    }
+
     /** Calls back on a worker thread with the text boxes, or null if the screenshot failed. */
     fun read(svc: AccessibilityService, cropTop: Int, done: (List<TextNode>?) -> Unit) {
         if (Build.VERSION.SDK_INT < 30 || busy) return

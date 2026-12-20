@@ -709,8 +709,10 @@ class ChoiceService : AccessibilityService() {
                 val cy = (n.t + n.b) / 2
                 mine.none { r -> cx >= r.left - 6 && cx <= r.right + 6 && cy >= r.top - 6 && cy <= r.bottom + 6 }
             }
+            val steady = if (nodes != null) ScreenOcr.smooth(nodes) else null
             handler.post {
-                if (nodes != null && ocrFront) {
+                if (steady != null && ocrFront) {
+                    val nodes = steady
                     navWin?.hide()
                     heat?.hide()
                     try { processScreen(null, nodes) } catch (e: Exception) { Diag.log("Screen error: " + e.javaClass.simpleName) }
@@ -831,7 +833,7 @@ class ChoiceService : AccessibilityService() {
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(31, n)
     }
 
-    private fun keyOf(o: Offer) = "${o.payout}|${o.restaurant}|${o.pickupKm}|${o.dropKm}"
+    private fun keyOf(o: Offer) = "${o.payout}|${o.pickupKm}|${o.dropKm}"
 
     private fun shortName(s: String, n: Int) = if (s.length > n) s.take(n - 1) + "…" else s
 
