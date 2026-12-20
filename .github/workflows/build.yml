@@ -19,6 +19,10 @@ jobs:
           mkdir -p ~/.android
           if [ -f debug.keystore ]; then cp debug.keystore ~/.android/debug.keystore; else echo "WARNING: no debug.keystore in repo, APK will be signed with a new key"; fi
       - run: gradle assembleDebug --no-daemon
+      - name: Show signing certificate
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          $AS verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep "SHA-256"
       - name: Publish release "latest"
         env:
           GH_TOKEN: ${{ github.token }}

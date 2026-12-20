@@ -15,6 +15,16 @@ android {
         versionName = "0.3a38"
     }
 
+    val keep = rootProject.file("debug.keystore")
+    if (keep.exists()) {
+        signingConfigs.getByName("debug") {
+            storeFile = keep
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
