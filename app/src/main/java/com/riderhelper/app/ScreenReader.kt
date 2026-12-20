@@ -91,6 +91,7 @@ object ScreenReader {
                 val pm = RUPEE.find(joined)
                 if (kms.size >= 2 && pm != null) {
                     val payout = pm.groupValues[1].toInt()
+                    if (payout > 600) { prevBottom = a.b; continue }
                     val after = joined.substring(pm.range.last + 1)
                     val idx = Regex("\\(?\\s*\\d+(?:\\.\\d+)?\\s*km", RegexOption.IGNORE_CASE)
                         .find(after)?.range?.first ?: 0

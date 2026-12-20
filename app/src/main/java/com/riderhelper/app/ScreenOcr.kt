@@ -73,7 +73,13 @@ object ScreenOcr {
                             val bb = l.boundingBox ?: continue
                             var t = l.text.trim()
                             // the rupee sign is often dropped: a line that is only 2 to 4 digits is a money amount
-                            if (Regex("^\\W{0,2}\\d{2,4}$").matches(t)) t = "₹" + t.filter { it.isDigit() }
+                            val money = Regex("^\\W{0,2}(\\d{2,4})$").matchEntire(t)
+                            if (money != null) {
+                                var d = money.groupValues[1]
+                                // the rupee sign is often read as a leading 7: 758 is really 58
+                                if (d.length == 3 && d[0] == '7' && d.substring(1).toInt() >= 20) d = d.substring(1)
+                                t = "₹" + d
+                            }
                             if (t.isNotEmpty()) out.add(TextNode(t, bb.left, bb.top + top, bb.right, bb.bottom + top))
                         }
                         lastMs = System.currentTimeMillis() - t0
