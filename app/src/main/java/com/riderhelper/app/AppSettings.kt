@@ -178,6 +178,11 @@ class AppSettings(ctx: Context) {
         get() = p.getBoolean("wait_badge_on", true)
         set(v) = p.edit().putBoolean("wait_badge_on", v).apply()
 
+    /** cover Choice's "Today's progress" card on its Home screen until Show is tapped */
+    var coverProgressOn: Boolean
+        get() = p.getBoolean("cover_progress_on", true)
+        set(v) = p.edit().putBoolean("cover_progress_on", v).apply()
+
     /** "about 28 min" on offer badges, worked out from the rider's own past orders */
     var etaBadgeOn: Boolean
         get() = p.getBoolean("eta_badge_on", true)

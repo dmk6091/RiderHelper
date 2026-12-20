@@ -221,6 +221,7 @@ class ChoiceService : AccessibilityService() {
         overlay?.setMode(false, false, 0)
         navWin?.hide()
         heat?.hide()
+        progCover?.hide()
         overlay?.detach()
         overlay = null
         return super.onUnbind(intent)
@@ -231,6 +232,7 @@ class ChoiceService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
         navWin?.hide()
         heat?.hide()
+        progCover?.hide()
         overlay?.detach()
         try { sound.shutdown() } catch (e: Exception) { }
         super.onDestroy()
@@ -276,6 +278,7 @@ class ChoiceService : AccessibilityService() {
                     overlay?.clear()
                 }
                 overlay?.setMode(false, false, 0)
+                progCover?.hide()
                 return
             }
             root = a
@@ -286,6 +289,7 @@ class ChoiceService : AccessibilityService() {
         val dm = resources.displayMetrics
         val nodes = ScreenReader.collect(root, dm.widthPixels, dm.heightPixels)
         val screen = ScreenReader.classify(nodes)
+        try { updateProgressCover(nodes, dm.widthPixels, dm.heightPixels) } catch (e: Exception) { }
         val now = System.currentTimeMillis()
         Diag.lastPassMs = now
         Diag.lastNodes = nodes.size
@@ -429,6 +433,28 @@ class ChoiceService : AccessibilityService() {
      * (before pickup) or the customer address (after pickup). Returns true when the chip is on screen.
      */
     private var navWin: NavChip? = null
+    private var progCover: ProgressCover? = null
+
+    /** Finds Choice's "Today's progress" card by its heading and covers it. */
+    private fun updateProgressCover(nodes: List<TextNode>, w: Int, h: Int) {
+        if (!cfg.coverProgressOn) { progCover?.hide(); return }
+        val head = nodes.firstOrNull { it.text.lowercase().replace('\u2019', '\'').contains("today's progress") }
+        var card: android.graphics.Rect? = null
+        if (head != null) {
+            val s = w / 1189f
+            val labels = nodes.filter {
+                it.t > head.t && it.t < head.t + (h * 0.2f).toInt() &&
+                    it.text.trim().lowercase() in setOf("earnings", "online time", "trips")
+            }
+            val bottom = (labels.maxOfOrNull { it.b } ?: (head.b + (h * 0.12f).toInt())) + (58 * s).toInt()
+            card = android.graphics.Rect((47 * s).toInt() - 2, head.t - (57 * s).toInt(), w - (47 * s).toInt() + 2, bottom)
+            if (progLogged != head.t / 40) { progLogged = head.t / 40; Diag.log("Today's progress card found at y=${card.top}-${card.bottom}") }
+        }
+        val pc = progCover ?: ProgressCover(this).also { progCover = it }
+        pc.update(card)
+    }
+    private var progLogged = -1
+
     private var heat: HeatCover? = null
     private var lastAskCheck = 0L
 

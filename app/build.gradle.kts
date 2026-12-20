@@ -11,8 +11,8 @@ android {
         applicationId = "com.riderhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 54
-        versionName = "0.3a37"
+        versionCode = 55
+        versionName = "0.3a38"
     }
 
     buildTypes {
