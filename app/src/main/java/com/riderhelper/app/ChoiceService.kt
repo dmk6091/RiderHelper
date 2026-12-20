@@ -633,8 +633,32 @@ class ChoiceService : AccessibilityService() {
      * Choice sends very few accessibility signals, so waiting for a signal is not enough.
      * Read the screen once a second while the phone is on; it is cheap when Choice is not in front.
      */
+    private var statusAt = 0L
+
+    /** Plain-text status next to the app data, so a problem can be diagnosed without screenshots. */
+    private fun writeStatus() {
+        val now = System.currentTimeMillis()
+        if (now - statusAt < 3000L) return
+        statusAt = now
+        val sb = StringBuilder()
+        sb.append("time=").append(now).append(" fg=").append(fgPkg).append('\n')
+        sb.append("events=").append(Diag.eventsTotal).append(" choiceEvents=").append(Diag.choiceEvents)
+            .append(" polls=").append(Diag.polls).append(" lastPassMs=").append(Diag.lastPassMs).append('\n')
+        sb.append("screen=").append(Diag.lastScreen).append(" nodes=").append(Diag.lastNodes).append('\n')
+        sb.append("note=").append(Diag.lastNote).append('\n').append("probe=").append(Diag.probe).append('\n')
+        sb.append("pkgs=").append(Diag.pkgCounts.toString()).append('\n')
+        try {
+            for (w in windows) {
+                sb.append("window type=").append(w.type).append(" layer=").append(w.layer)
+                    .append(" active=").append(w.isActive).append(" pkg=").append(w.root?.packageName).append('\n')
+            }
+        } catch (e: Exception) { sb.append("windows failed: ").append(e.javaClass.simpleName).append('\n') }
+        try { java.io.File(filesDir, "diag_status.txt").writeText(sb.toString()) } catch (e: Exception) { }
+    }
+
     private val poll = object : Runnable {
         override fun run() {
+            writeStatus()
             try {
                 if ((getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) runPass()
             } catch (e: Exception) {

@@ -11,8 +11,8 @@ android {
         applicationId = "com.riderhelper.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 55
-        versionName = "0.3a38"
+        versionCode = 56
+        versionName = "0.3a39"
     }
 
     val keep = rootProject.file("debug.keystore")
