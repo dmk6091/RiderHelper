@@ -444,24 +444,45 @@ class ChoiceService : AccessibilityService() {
     private var navWin: NavChip? = null
     private var progCover: ProgressCover? = null
 
-    /** Finds Choice's "Today's progress" card by its heading and covers it. */
+    /**
+     * Finds Choice's "Today's progress" card (by its heading, or by its Earnings / Online time / Trips row
+     * when the heading is hidden under the cover) and covers it. While the cover is up, the card under it
+     * cannot be read, so the cover stays as long as Choice is still on its Home screen.
+     */
     private fun updateProgressCover(nodes: List<TextNode>, w: Int, h: Int) {
         if (!cfg.coverProgressOn) { progCover?.hide(); return }
-        val head = nodes.firstOrNull { it.text.lowercase().replace('\u2019', '\'').contains("today's progress") }
-        var card: android.graphics.Rect? = null
-        if (head != null) {
-            val s = w / 1189f
-            val labels = nodes.filter {
-                it.t > head.t && it.t < head.t + (h * 0.2f).toInt() &&
-                    it.text.trim().lowercase() in setOf("earnings", "online time", "trips")
-            }
-            val bottom = (labels.maxOfOrNull { it.b } ?: (head.b + (h * 0.12f).toInt())) + (58 * s).toInt()
-            card = android.graphics.Rect((47 * s).toInt() - 2, head.t - (57 * s).toInt(), w - (47 * s).toInt() + 2, bottom)
-            if (progLogged != head.t / 40) { progLogged = head.t / 40; Diag.log("Today's progress card found at y=${card.top}-${card.bottom}") }
-        }
         val pc = progCover ?: ProgressCover(this).also { progCover = it }
+        val s = w / 1189f
+        val head = nodes.firstOrNull { it.text.lowercase().replace('\u2019', '\'').contains("today's progress") }
+        // the Earnings / Online time / Trips row: at least two of the three words on one line of text
+        val words = setOf("earnings", "online time", "trips")
+        val cand = nodes.filter { it.text.trim().lowercase() in words && it.t > h * 0.3f && it.b < h * 0.88f }
+        var rowTop = -1
+        var rowBottom = -1
+        for (c in cand) {
+            val same = cand.filter { Math.abs(it.t - c.t) < 25 * s }
+            if (same.map { it.text.trim().lowercase() }.toSet().size >= 2) {
+                rowTop = same.minOf { it.t }
+                rowBottom = same.maxOf { it.b }
+                break
+            }
+        }
+        if (head == null && rowTop < 0) {
+            val home = nodes.any { val l = it.text.lowercase(); l.contains("go online now") || l.contains("offline") || l.contains("invite a friend") }
+            val onHome = ScreenReader.classify(nodes) == Screen.UNKNOWN && home
+            if (onHome && pc.rect() != null) return          // still covered and still on Home: keep it
+            progMiss++
+            if (progMiss >= 2 || !onHome) pc.update(null)
+            return
+        }
+        progMiss = 0
+        val top = if (head != null) head.t - (57 * s).toInt() else rowTop - (227 * s).toInt()
+        val bottom = if (rowBottom > 0) rowBottom + (58 * s).toInt() else top + (324 * s).toInt()
+        val card = android.graphics.Rect((47 * s).toInt() - 2, top, w - (47 * s).toInt() + 2, bottom)
+        if (progLogged != top / 40) { progLogged = top / 40; Diag.log("Today's progress card found at y=${card.top}-${card.bottom}") }
         pc.update(card)
     }
+    private var progMiss = 0
     private var progLogged = -1
 
     private var heat: HeatCover? = null
