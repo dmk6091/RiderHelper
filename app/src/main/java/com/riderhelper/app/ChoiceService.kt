@@ -348,6 +348,13 @@ class ChoiceService : AccessibilityService() {
 
         val ov = ensureOverlay()
         if (cfg.badgesOn) ov.show(items) else ov.clear()
+        if (screen == Screen.OFFERS) {
+            if (offersSinceMs == 0L) offersSinceMs = now
+            if (!badgeTimed && items.isNotEmpty()) {
+                badgeTimed = true
+                Diag.log("Badge drawn " + (System.currentTimeMillis() - offersSinceMs) + " ms after the offers screen was first read (one read takes " + ScreenOcr.lastMs + " ms)")
+            }
+        } else { offersSinceMs = 0L; badgeTimed = false }
         applyDuty(screen, now, ov)
     }
 
@@ -489,6 +496,8 @@ class ChoiceService : AccessibilityService() {
         pc.update(card)
     }
     private var progMiss = 0
+    private var offersSinceMs = 0L
+    private var badgeTimed = false
     private var progLogged = -1
 
     private var heat: HeatCover? = null
@@ -725,7 +734,7 @@ class ChoiceService : AccessibilityService() {
                     ocrDebugDump(nodes)
                 }
                 // keep reading at once while offers are showing; slower on quiet screens
-                if (ocrFront) handler.postDelayed(pass, if (Diag.lastScreen == "OFFERS") 30L else 600L)
+                if (ocrFront) handler.postDelayed(pass, if (Diag.lastScreen == "OFFERS") 30L else 250L)
             }
         }
         return true
