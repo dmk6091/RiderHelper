@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and newer: Material You. Buttons, switches and dialogs take the wallpaper colours too. -->
+    <style name="Theme.RiderHelper" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_text</item>
+        <item name="colorOnPrimary">@color/accent_on_text</item>
+        <item name="colorAccent">@color/accent_text</item>
+        <item name="colorControlActivated">@color/accent_text</item>
+        <item name="android:windowBackground">@color/app_bg</item>
+        <item name="android:statusBarColor">@color/hero_bg</item>
+        <item name="android:navigationBarColor">@color/nav_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#0D0D0C</color>
+    <color name="card_bg">#1C1C1B</color>
+    <color name="card_stroke">#2F2F2D</color>
+    <color name="text_primary">#F1F0EC</color>
+    <color name="text_secondary">#A6A59E</color>
+    <color name="accent">#FFC619</color>
+    <color name="accent_on">#1B1B1A</color>
+    <color name="accent_text">#FFC619</color>
+    <color name="accent_on_text">#1B1B1A</color>
+    <color name="track">#2C2C2A</color>
+    <color name="danger">#F2B8B5</color>
+    <color name="pill_on_bg">#1E3A26</color>
+    <color name="pill_on_text">#8FD6A0</color>
+    <color name="pill_off_bg">#2C2C2A</color>
+    <color name="pill_off_text">#A6A59E</color>
+    <color name="hero_bg">#F5B400</color>
+    <color name="hero_text">#1B1B1A</color>
+    <color name="hero_sub">#5A4500</color>
+    <color name="nav_bg">#181817</color>
+    <color name="nav_stroke">#2F2F2D</color>
+    <color name="nav_idle">#8E8D86</color>
+    <color name="nav_pill">#FFC619</color>
+    <color name="nav_pill_on">#1B1B1A</color>
+</resources>

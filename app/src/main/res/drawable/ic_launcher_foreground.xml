@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- delivery box -->
+    <path android:fillColor="#1B1B1A" android:pathData="M22,34 L38,34 L38,48 L22,48 Z" />
+    <!-- seat and its support -->
+    <path android:fillColor="#1B1B1A" android:pathData="M30,50 L52,50 L52,56 L30,56 Z" />
+    <path android:fillColor="#1B1B1A" android:pathData="M36,56 L42,56 L42,63 L36,63 Z" />
+    <!-- floor board -->
+    <path android:fillColor="#1B1B1A" android:pathData="M40,60 L72,60 L72,66 L40,66 Z" />
+    <!-- steering stem and handlebar -->
+    <path android:fillColor="#1B1B1A" android:pathData="M68,62 L75,62 L67,34 L60,34 Z" />
+    <path android:fillColor="#1B1B1A" android:pathData="M54,30 L73,30 L73,36 L54,36 Z" />
+    <!-- wheels -->
+    <path android:fillColor="#1B1B1A" android:pathData="M28,70 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+    <path android:fillColor="#1B1B1A" android:pathData="M68,70 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+    <!-- wheel hubs -->
+    <path android:fillColor="#F5B400" android:pathData="M33.5,70 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    <path android:fillColor="#F5B400" android:pathData="M73.5,70 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+</vector>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Rider Helper</string>
+    <string name="accessibility_description">Reads the Choice delivery app screens to show per-km badges and track your orders. It never taps or scrolls anything.</string>
+</resources>

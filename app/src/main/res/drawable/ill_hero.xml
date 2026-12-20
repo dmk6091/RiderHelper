@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="300dp"
+    android:height="120dp"
+    android:viewportWidth="300"
+    android:viewportHeight="120">
+    <path android:fillColor="@color/hero_art_sun" android:pathData="M262,14 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0 Z" />
+    <path android:fillColor="@color/hero_art_a" android:pathData="M0,46 L12,46 L12,104 L0,104 Z" />
+    <path android:fillColor="@color/hero_art_b" android:pathData="M15,66 L35,66 L35,104 L15,104 Z" />
+    <path android:fillColor="@color/hero_art_a" android:pathData="M38,74 L50,74 L50,104 L38,104 Z" />
+    <path android:fillColor="@color/hero_art_b" android:pathData="M53,66 L65,66 L65,104 L53,104 Z" />
+    <path android:fillColor="@color/hero_art_b" android:pathData="M68,60 L80,60 L80,104 L68,104 Z" />
+    <path android:fillColor="@color/hero_art_a" android:pathData="M83,60 L99,60 L99,104 L83,104 Z" />
+    <path android:fillColor="@color/hero_art_a" android:pathData="M102,60 L118,60 L118,104 L102,104 Z" />
+    <path android:fillColor="@color/hero_art_b" android:pathData="M121,46 L141,46 L141,104 L121,104 Z" />
+    <path android:fillColor="@color/hero_art_a" android:pathData="M200,104 L215,84 L228,98 L246,70 L270,104 Z" />
+    <path android:fillColor="@color/hero_road" android:pathData="M0,104 L300,104 L300,120 L0,120 Z" />
+    <path android:strokeColor="@color/hero_lane" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M6,112 L26,112 M44,112 L64,112 M82,112 L102,112 M120,112 L140,112 M158,112 L178,112 M196,112 L216,112 M234,112 L254,112 M272,112 L292,112" />
+    <path android:strokeColor="@color/hero_ink" android:strokeAlpha="0.5" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M112,70 L134,70 M104,82 L132,82 M116,94 L136,94" />
+    <group android:translateX="124" android:translateY="13" android:scaleX="1.2" android:scaleY="1.2">
+        <path android:fillColor="@color/hero_ink" android:pathData="M22,34 L38,34 L38,48 L22,48 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M30,50 L52,50 L52,56 L30,56 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M36,56 L42,56 L42,63 L36,63 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M40,60 L72,60 L72,66 L40,66 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M68,62 L75,62 L67,34 L60,34 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M54,30 L73,30 L73,36 L54,36 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M28,70 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+        <path android:fillColor="@color/hero_ink" android:pathData="M68,70 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+        <path android:fillColor="@color/hero_hub" android:pathData="M33.5,70 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+        <path android:fillColor="@color/hero_hub" android:pathData="M73.5,70 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0 Z" />
+    </group>
+</vector>
