@@ -724,6 +724,8 @@ class ChoiceService : AccessibilityService() {
                     try { processScreen(null, nodes) } catch (e: Exception) { Diag.log("Screen error: " + e.javaClass.simpleName) }
                     ocrDebugDump(nodes)
                 }
+                // keep reading at once while offers are showing; slower on quiet screens
+                if (ocrFront) handler.postDelayed(pass, if (Diag.lastScreen == "OFFERS") 30L else 600L)
             }
         }
         return true
