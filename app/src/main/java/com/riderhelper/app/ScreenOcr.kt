@@ -41,7 +41,9 @@ object ScreenOcr {
                         val out = ArrayList<TextNode>()
                         for (b in text.textBlocks) for (l in b.lines) {
                             val bb = l.boundingBox ?: continue
-                            val t = l.text.trim()
+                            var t = l.text.trim()
+                            // the rupee sign is often dropped: a line that is only 2 to 4 digits is a money amount
+                            if (Regex("^\\W{0,2}\\d{2,4}$").matches(t)) t = "₹" + t.filter { it.isDigit() }
                             if (t.isNotEmpty()) out.add(TextNode(t, bb.left, bb.top + top, bb.right, bb.bottom + top))
                         }
                         lastMs = System.currentTimeMillis() - t0

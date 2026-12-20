@@ -716,7 +716,7 @@ class ChoiceService : AccessibilityService() {
         sb.append("time=").append(now).append(" fg=").append(fgPkg).append('\n')
         sb.append("events=").append(Diag.eventsTotal).append(" choiceEvents=").append(Diag.choiceEvents)
             .append(" polls=").append(Diag.polls).append(" lastPassMs=").append(Diag.lastPassMs).append('\n')
-        sb.append("screen=").append(Diag.lastScreen).append(" nodes=").append(Diag.lastNodes).append('\n')
+        sb.append("screen=").append(Diag.lastScreen).append(" nodes=").append(Diag.lastNodes).append(" offers=").append(Diag.lastOffers).append('\n')
         sb.append("note=").append(Diag.lastNote).append('\n').append("probe=").append(Diag.probe).append('\n')
         sb.append("pkgs=").append(Diag.pkgCounts.toString()).append('\n')
         try {
