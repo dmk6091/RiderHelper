@@ -659,6 +659,7 @@ class ChoiceService : AccessibilityService() {
     private val poll = object : Runnable {
         override fun run() {
             writeStatus()
+            try { OcrProbe.check(this@ChoiceService) } catch (e: Throwable) { }
             try {
                 if ((getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) runPass()
             } catch (e: Exception) {
