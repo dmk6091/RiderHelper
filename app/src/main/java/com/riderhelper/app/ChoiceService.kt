@@ -19,7 +19,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class SeenOffer(val offer: Offer, var lastSeen: Long)
+class SeenOffer(val offer: Offer, var lastSeen: Long, var hits: Int = 1)
 
 class ActiveOrder(
     val id: Long,
@@ -950,10 +950,10 @@ class ChoiceService : AccessibilityService() {
         val rejects = nodes.filter { it.text.trim().equals("Reject", true) }.sortedBy { it.t }
         val homeKw = cfg.homeList()
         val visible = offers.map { keyOf(it) }
-        for (o in offers) seen[keyOf(o)] = SeenOffer(o, now)
+        for (o in offers) seen[keyOf(o)] = SeenOffer(o, now, (seen[keyOf(o)]?.hits ?: 0) + 1)
         listOrder.removeAll { !seen.containsKey(it) }
         updateOrder(visible)
-        val bestKey = seen.entries.filter { now - it.value.lastSeen <= 30_000L }
+        val bestKey = seen.entries.filter { now - it.value.lastSeen <= 30_000L && it.value.hits >= 2 }
             .sortedByDescending { it.value.lastSeen }.take(maxOf(offers.size, ScreenReader.header(nodes)?.first ?: offers.size))
             .maxByOrNull { it.value.offer.perKm }?.key
         for (o in offers) {
@@ -1014,7 +1014,7 @@ class ChoiceService : AccessibilityService() {
         // Only offers that are probably still in the list: seen in the last 30 s, and no more than the
         // list's own count (the most recently seen ones). Older ones were taken or expired.
         val curr = if (hdr != null)
-            seen.entries.filter { now - it.value.lastSeen <= 30_000L }
+            seen.entries.filter { now - it.value.lastSeen <= 30_000L && it.value.hits >= 2 }
                 .sortedByDescending { it.value.lastSeen }.take(hdr.first)
         else emptyList()
         val best = curr.maxByOrNull { it.value.offer.perKm }?.value

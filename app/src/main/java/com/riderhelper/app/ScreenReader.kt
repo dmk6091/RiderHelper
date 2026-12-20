@@ -87,11 +87,19 @@ object ScreenReader {
             val missed = region.any { it.text.contains("missed", true) || it.text.contains("expired", true) }
             if (pay != null && !missed) {
                 val joined = region.joinToString(" ") { it.text }
-                val kms = KM.findAll(joined).mapNotNull { it.groupValues[1].toDoubleOrNull() }.toList()
+                // Choice always writes distances with one decimal ("2.2 km"). A whole number of 10 or more
+                // ("22 km") is the decimal point lost when the screenshot is read, so put it back.
+                val kms = KM.findAll(joined).mapNotNull {
+                    val t = it.groupValues[1]
+                    val v = t.toDoubleOrNull() ?: return@mapNotNull null
+                    if (!t.contains('.') && v >= 10) v / 10.0 else v
+                }.toList()
                 val pm = RUPEE.find(joined)
                 if (kms.size >= 2 && pm != null) {
                     val payout = pm.groupValues[1].toInt()
                     if (payout > 600) { prevBottom = a.b; continue }
+                    // more than about 100 rupees a km is never real: a misread distance
+                    if (kms[0] + kms[1] > 0 && payout / (kms[0] + kms[1]) > 100) { prevBottom = a.b; continue }
                     val after = joined.substring(pm.range.last + 1)
                     val idx = Regex("\\(?\\s*\\d+(?:\\.\\d+)?\\s*km", RegexOption.IGNORE_CASE)
                         .find(after)?.range?.first ?: 0
