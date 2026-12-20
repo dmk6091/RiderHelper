@@ -468,7 +468,13 @@ class ChoiceService : AccessibilityService() {
             }
         }
         if (head == null && rowTop < 0) {
-            val home = nodes.any { val l = it.text.lowercase(); l.contains("go online now") || l.contains("offline") || l.contains("invite a friend") }
+            val sosWord = Regex("\\bsos\\b", RegexOption.IGNORE_CASE)
+            val home = nodes.any {
+                val l = it.text.lowercase()
+                l.contains("go online now") || l.contains("offline") || l.contains("invite a friend") ||
+                    l.contains("searching for") || l.contains("deliver now") || l.contains("check now") ||
+                    (it.t < h * 0.2f && sosWord.containsMatchIn(l))
+            }
             val onHome = ScreenReader.classify(nodes) == Screen.UNKNOWN && home
             if (onHome && pc.rect() != null) return          // still covered and still on Home: keep it
             progMiss++
