@@ -12,6 +12,8 @@ object TrackingState {
     @Volatile var lastFixMs = 0L
     @Volatile var accuracy = 0f
     @Volatile var fixes = 0
+    @Volatile var lastLat = 0.0
+    @Volatile var lastLon = 0.0
 
     // elevation
     @Volatile var altM = Double.NaN

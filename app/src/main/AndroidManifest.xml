@@ -48,6 +48,7 @@
         <activity android:name=".QuestionsActivity" android:exported="false" />
         <activity android:name=".RouteMapActivity" android:exported="false" />
         <activity android:name=".DebtActivity" android:exported="false" />
+        <activity android:name=".BlockedPlacesActivity" android:exported="false" />
         <receiver android:name=".ConfirmReceiver" android:exported="false" />
         <activity android:name=".LogActivity" android:exported="false" />
 

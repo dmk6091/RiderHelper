@@ -109,6 +109,8 @@ class ChoiceService : AccessibilityService() {
 
     private val pass = Runnable { runPass() }
     private var volGuard: VolumeGuard? = null
+    private var blockPanel: BlockPanel? = null
+    private val blockMemo = HashMap<String, Pair<Int, Db.BlockedRow?>>()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -121,6 +123,7 @@ class ChoiceService : AccessibilityService() {
         Diag.ctx = applicationContext
         try { PhotoStore.prune(this) } catch (e: Exception) {}
         Diag.log("Service connected")
+        try { Blocked.reload(db) } catch (e: Exception) { }
         try { volGuard?.stop(); volGuard = VolumeGuard(applicationContext, cfg).also { it.start() } } catch (e: Exception) { Diag.log("Volume guard failed: " + e.message) }
         Toast.makeText(applicationContext, "Rider Helper service is on", Toast.LENGTH_SHORT).show()
         if (Build.VERSION.SDK_INT >= 26) {
@@ -224,6 +227,7 @@ class ChoiceService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
         try { volGuard?.stop() } catch (e: Exception) { }
         volGuard = null
+        try { blockPanel?.hide() } catch (e: Exception) { }
         overlay?.setMode(false, false, 0)
         navWin?.hide()
         heat?.hide()
@@ -612,7 +616,13 @@ class ChoiceService : AccessibilityService() {
         if (cfg.navChipMovable) {
             overlay?.clear()
             val nw = navWin ?: NavChip(this, cfg).also { navWin = it }
-            nw.show(navLines, photo, cfg.mapsChipTop, maxW, if (cfg.osmButtonOn && !isOsmApp(top)) ({ openInOsm() }) else null)
+            var shown = navLines
+            if (navPhase == 1 && Blocked.places.isNotEmpty() && TrackingState.lastFixMs > 0 && now - TrackingState.lastFixMs < 120_000L) {
+                Blocked.inCircle(TrackingState.lastLat, TrackingState.lastLon)?.let { shown = shown + ("⛔ No return area: " + it.name) }
+            }
+            val canBlock = navPhase == 1 && NavInfo.addr.isNotEmpty() && !isOsmApp(top)
+            nw.show(shown, photo, cfg.mapsChipTop, maxW, if (cfg.osmButtonOn && !isOsmApp(top)) ({ openInOsm() }) else null,
+                if (canBlock) ({ startBlock() }) else null)
             navShown = key
             return true
         }
@@ -858,6 +868,42 @@ class ChoiceService : AccessibilityService() {
 
     private fun shortName(s: String, n: Int) = if (s.length > n) s.take(n - 1) + "…" else s
 
+    /** The blocked place whose words are in this offer's drop text, or null. Remembered per offer until the list changes. */
+    private fun blockedFor(o: Offer): Db.BlockedRow? {
+        if (Blocked.places.isEmpty() || o.dropAddr.isBlank()) return null
+        val k = keyOf(o)
+        val m = blockMemo[k]
+        if (m != null && m.first == Blocked.version) return m.second
+        val r = Blocked.matchText(o.dropAddr)
+        blockMemo[k] = Pair(Blocked.version, r)
+        if (blockMemo.size > 200) blockMemo.keys.toList().take(100).forEach { blockMemo.remove(it) }
+        if (r != null && blockLogged.add(k)) Diag.log("No-return place matched on an offer: " + r.name)
+        return r
+    }
+
+    private val blockLogged = HashSet<String>()
+
+    /** The chip's block button: open the small panel with the place names from the address on screen. */
+    private fun startBlock() {
+        val here = Blocked.here(this)
+        if (here == null) {
+            toast("No GPS fix yet, try again in a moment", true)
+            return
+        }
+        val panel = blockPanel ?: BlockPanel(this).also { blockPanel = it }
+        panel.show(Blocked.pieces(NavInfo.addr)) { name, words, radius ->
+            try {
+                db.addBlocked(name, words, here.first, here.second, radius)
+                Blocked.reload(db)
+                blockMemo.clear()
+                Diag.log("Blocked a place: " + name + ", circle " + radius + " m, " + words.size + " name(s)")
+                toast("Blocked: " + name + " (" + (if (radius >= 1000) (radius / 1000).toString() + " km" else "$radius m") + ")", true)
+            } catch (e: Exception) {
+                toast("Could not save the place", true)
+            }
+        }
+    }
+
     private fun isHome(o: Offer, kws: List<String>): Boolean {
         if (kws.isEmpty() || o.dropAddr.isBlank()) return false
         val a = o.dropAddr.lowercase()
@@ -945,6 +991,7 @@ class ChoiceService : AccessibilityService() {
             loggedOffers = offers.size
         }
         val cost = cfg.costPerKm()
+        try { Blocked.reloadIfOld(db, now) } catch (e: Exception) { }
         val hdr0 = ScreenReader.header(nodes)
         val hdrBottom = hdr0?.second?.b ?: dp(120)
         val rejects = nodes.filter { it.text.trim().equals("Reject", true) }.sortedBy { it.t }
@@ -965,6 +1012,7 @@ class ChoiceService : AccessibilityService() {
                 isBest -> "★ "
                 else -> ""
             }
+            val blk = blockedFor(o)
             val perKm = prefix + String.format(Locale.US, "₹%.1f/km", o.perKm) + (if (home && !isBest) "  HOME" else "")
             if (homeKw.isNotEmpty()) {
                 // Shows in the app log what the app read as the drop area, so a missing match can be fixed.
@@ -987,7 +1035,7 @@ class ChoiceService : AccessibilityService() {
                 // The payout is scrolled out of sight: put a one-line badge in the gap above Reject.
                 items.add(
                     OverlayItem(
-                        listOf(perKm + String.format(Locale.US, "  net ₹%.1f", net)),
+                        listOf((if (blk != null) "⛔ " + shortName(blk.name, 14) + "  " else "") + perKm + String.format(Locale.US, "  net ₹%.1f", net)),
                         verdict(o.perKm),
                         above = rej.t - dp(4),
                         right = dp(28)
@@ -995,6 +1043,7 @@ class ChoiceService : AccessibilityService() {
                 )
             } else {
                 val lines = arrayListOf(perKm, String.format(Locale.US, "%.1f km, net ₹%.1f/km", o.totalKm, net))
+                if (blk != null) lines.add(0, "⛔ NO RETURN · " + shortName(blk.name, 18))
                 waitLine(o.restaurant)?.let { lines.add(it) }
                 etaLine(o)?.let { lines.add(it) }
                 items.add(

@@ -53,7 +53,7 @@ class TempStats(
     val avgCpuC: Double = 0.0, val maxCpuC: Double = 0.0
 )
 
-class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "rider.db", null, 7) {
+class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "rider.db", null, 8) {
 
     init {
         setWriteAheadLoggingEnabled(true)
@@ -92,6 +92,7 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "rider.db", nu
         createTempTable(db)
         createOrdersTable(db)
         createDebtTables(db)
+        createBlockedTable(db)
     }
 
     private fun createOrdersTable(db: SQLiteDatabase) {
@@ -152,6 +153,7 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "rider.db", nu
         if (oldVersion < 3) createOrdersTable(db)
         else if (oldVersion < 4) db.execSQL("ALTER TABLE orders ADD COLUMN last_seen_ms INTEGER NOT NULL DEFAULT 0")
         if (oldVersion < 7) createDebtTables(db)
+        if (oldVersion < 8) createBlockedTable(db)
     }
 
     // ---- shifts ----
@@ -497,6 +499,57 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "rider.db", nu
             while (c.moveToNext()) out.add(RoutePt(c.getLong(0), c.getDouble(1), c.getDouble(2), c.getFloat(3), c.getFloat(4)))
         }
         return out
+    }
+
+    // ---- blocked places (far-off areas with no return orders) ----
+
+    class BlockedRow(val id: Long, val name: String, val words: List<String>, val lat: Double, val lon: Double, val radiusM: Int)
+
+    private fun createBlockedTable(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS blocked_places(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, " +
+                "words TEXT NOT NULL DEFAULT '', lat REAL NOT NULL DEFAULT 0, lon REAL NOT NULL DEFAULT 0, " +
+                "radius_m INTEGER NOT NULL DEFAULT 2000, added_ms INTEGER NOT NULL DEFAULT 0)"
+        )
+    }
+
+    fun blockedPlaces(): List<BlockedRow> {
+        val out = ArrayList<BlockedRow>()
+        try {
+            readableDatabase.rawQuery("SELECT id,name,words,lat,lon,radius_m FROM blocked_places ORDER BY id", null).use { c ->
+                while (c.moveToNext()) {
+                    out.add(BlockedRow(c.getLong(0), c.getString(1), c.getString(2).split(',').map { it.trim() }.filter { it.isNotEmpty() },
+                        c.getDouble(3), c.getDouble(4), c.getInt(5)))
+                }
+            }
+        } catch (e: Exception) {
+        }
+        return out
+    }
+
+    fun addBlocked(name: String, words: List<String>, lat: Double, lon: Double, radiusM: Int): Long {
+        val v = ContentValues()
+        v.put("name", name)
+        v.put("words", words.joinToString(","))
+        v.put("lat", lat)
+        v.put("lon", lon)
+        v.put("radius_m", radiusM)
+        v.put("added_ms", System.currentTimeMillis())
+        return writableDatabase.insert("blocked_places", null, v)
+    }
+
+    fun updateBlocked(id: Long, name: String, words: List<String>, lat: Double, lon: Double, radiusM: Int) {
+        val v = ContentValues()
+        v.put("name", name)
+        v.put("words", words.joinToString(","))
+        v.put("lat", lat)
+        v.put("lon", lon)
+        v.put("radius_m", radiusM)
+        writableDatabase.update("blocked_places", v, "id=?", arrayOf(id.toString()))
+    }
+
+    fun deleteBlocked(id: Long) {
+        writableDatabase.delete("blocked_places", "id=?", arrayOf(id.toString()))
     }
 
     // ---- debts, payments and cash spends ----

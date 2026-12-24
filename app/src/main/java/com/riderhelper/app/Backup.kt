@@ -11,7 +11,7 @@ import java.util.zip.ZipOutputStream
 
 /** One zip file with the database and the settings. Saved and loaded through the system file picker. */
 object Backup {
-    private val TABLES = listOf("shifts", "points", "fuel", "earnings", "orders", "debts", "debt_payments", "cash_spends")
+    private val TABLES = listOf("shifts", "points", "fuel", "earnings", "orders", "debts", "debt_payments", "cash_spends", "blocked_places")
 
     fun export(ctx: Context, uri: Uri): String {
         val db = Db(ctx)

@@ -108,7 +108,15 @@ object ScreenReader {
                         .filter { s -> !RUPEE.containsMatchIn(s) && !KM.containsMatchIn(s) && s.length > 3 &&
                             !isBtn(s, "accept") && !isBtn(s, "reject") && (name.isBlank() || !name.contains(s, true)) }
                         .joinToString(" ")
-                    out.add(Offer(payout, kms[0], kms[1], name, pay.t, addr))
+                    // the drop text: what is under the customer's line (the second distance), not the restaurant's address
+                    val kmNodes = region.filter { KM.containsMatchIn(it.text) }.sortedBy { it.t }
+                    val dropOnly = if (kmNodes.size >= 2) {
+                        val k2 = kmNodes[1]
+                        region.filter { it.t >= k2.b - 6 && !RUPEE.containsMatchIn(it.text) && !KM.containsMatchIn(it.text) &&
+                            it.text.trim().length > 3 && !isBtn(it.text.trim(), "accept") && !isBtn(it.text.trim(), "reject") }
+                            .sortedBy { it.t }.joinToString(" ") { it.text.trim() }
+                    } else ""
+                    out.add(Offer(payout, kms[0], kms[1], name, pay.t, if (dropOnly.isNotBlank()) dropOnly else addr))
                 }
             }
             prevBottom = a.b

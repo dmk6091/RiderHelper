@@ -41,8 +41,8 @@ class NavChip(private val ctx: Context, private val cfg: AppSettings) {
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
         WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
 
-    fun show(lines: List<String>, photo: Bitmap?, topMode: Boolean, maxW: Int, onOpen: (() -> Unit)? = null) {
-        val s = lines.joinToString("|") + "#" + (photo != null) + "#" + topMode + "#" + cfg.photoTapOn + "#" + (onOpen != null)
+    fun show(lines: List<String>, photo: Bitmap?, topMode: Boolean, maxW: Int, onOpen: (() -> Unit)? = null, onBlock: (() -> Unit)? = null) {
+        val s = lines.joinToString("|") + "#" + (photo != null) + "#" + topMode + "#" + cfg.photoTapOn + "#" + (onOpen != null) + "#" + (onBlock != null)
         if (s == sig && chip?.isAttachedToWindow == true) return
         removeChip()
         val dm = ctx.resources.displayMetrics
@@ -82,7 +82,7 @@ class NavChip(private val ctx: Context, private val cfg: AppSettings) {
         tv.text = sb
         tv.textSize = 14f
         tv.setTextColor(Color.WHITE)
-        tv.maxWidth = (maxW - ctx.dp((if (photo != null) 84 else 4) + (if (onOpen != null) 66 else 0))).coerceAtLeast(ctx.dp(100))
+        tv.maxWidth = (maxW - ctx.dp((if (photo != null) 84 else 4) + (if (onOpen != null) 66 else 0) + (if (onBlock != null) 46 else 0))).coerceAtLeast(ctx.dp(100))
         tv.setPadding(ctx.dp(if (photo != null) 8 else 10), ctx.dp(5), ctx.dp(10), ctx.dp(5))
         box.addView(tv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         var actView: TextView? = null
@@ -103,6 +103,26 @@ class NavChip(private val ctx: Context, private val cfg: AppSettings) {
             box.addView(a, alp)
             actView = a
         }
+        var blockView: TextView? = null
+        if (onBlock != null) {
+            val a = TextView(ctx)
+            a.text = "⛔"
+            a.textSize = 16f
+            a.setTextColor(Color.WHITE)
+            a.gravity = Gravity.CENTER
+            a.setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), ctx.dp(6))
+            val abg = GradientDrawable()
+            abg.cornerRadius = ctx.dp(8).toFloat()
+            abg.setColor(Color.parseColor("#A32D2D"))
+            a.background = abg
+            a.contentDescription = "Block this place, no return orders"
+            val alp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            alp.marginStart = ctx.dp(2)
+            alp.marginEnd = ctx.dp(6)
+            box.addView(a, alp)
+            blockView = a
+        }
+        val blk = blockView
         val act = actView
         box.measure(
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -135,6 +155,7 @@ class NavChip(private val ctx: Context, private val cfg: AppSettings) {
         var moved = false
         var onPhoto = false
         var onAct = false
+        var onBlk = false
         box.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -146,6 +167,7 @@ class NavChip(private val ctx: Context, private val cfg: AppSettings) {
                     val p = iv
                     onPhoto = p != null && e.x >= p.left && e.x <= p.right && e.y >= p.top && e.y <= p.bottom
                     onAct = act != null && e.x >= act.left && e.x <= act.right && e.y >= act.top && e.y <= act.bottom
+                    onBlk = blk != null && e.x >= blk.left && e.x <= blk.right && e.y >= blk.top && e.y <= blk.bottom
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -166,6 +188,8 @@ class NavChip(private val ctx: Context, private val cfg: AppSettings) {
                     if (moved) {
                         cfg.navChipX = lp.x
                         cfg.navChipY = lp.y
+                    } else if (onBlk && onBlock != null) {
+                        onBlock()
                     } else if (onAct && onOpen != null) {
                         onOpen()
                     } else if (onPhoto && photo != null && cfg.photoTapOn) {

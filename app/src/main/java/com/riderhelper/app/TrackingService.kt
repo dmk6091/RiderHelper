@@ -344,6 +344,8 @@ class TrackingService : Service(), LocationListener, SensorEventListener {
         st.accuracy = acc
         st.lastFixMs = System.currentTimeMillis()
         st.fixes = st.fixes + 1
+        st.lastLat = loc.latitude
+        st.lastLon = loc.longitude
 
         gpsAltitude(loc)?.let { handleGpsAlt(it) }
         val alt = if (st.altM.isNaN()) NO_ALT else st.altM
